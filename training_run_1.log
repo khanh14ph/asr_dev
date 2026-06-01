@@ -1,0 +1,834 @@
+nohup: ignoring input
+/scratch/midway3/khanhnd/miniconda3/envs/nemo/lib/python3.12/site-packages/requests/__init__.py:86: RequestsDependencyWarning: Unable to find acceptable character detection dependency (chardet or charset_normalizer).
+  warnings.warn(
+OneLogger: Setting error_handling_strategy to DISABLE_QUIETLY_AND_REPORT_METRIC_ERROR for rank (rank=0) with OneLogger disabled. To override: explicitly set error_handling_strategy parameter.
+No exporters were provided. This means that no telemetry data will be collected.
+[NeMo I 2026-04-30 16:21:59 speech_to_text_finetune:198] Hydra config: name: FastConformer-Hybrid-Transducer-CTC-BPE-Streaming
+    model:
+      sample_rate: 16000
+      compute_eval_loss: false
+      log_prediction: true
+      skip_nan_grad: false
+      model_defaults:
+        enc_hidden: ${model.encoder.d_model}
+        pred_hidden: 640
+        joint_hidden: 640
+      train_ds:
+        manifest_filepath: /scratch/midway3/khanhnd/data/metadata/merged.jsonl
+        sample_rate: ${model.sample_rate}
+        batch_size: 10
+        shuffle: true
+        num_workers: 8
+        pin_memory: true
+        max_duration: 20
+        min_duration: 0.1
+        is_tarred: false
+        tarred_audio_filepaths: null
+        shuffle_n: 2048
+        bucketing_strategy: synced_randomized
+        bucketing_batch_size: null
+      validation_ds:
+        manifest_filepath: /scratch/midway3/khanhnd/data/metadata/merged.jsonl
+        sample_rate: ${model.sample_rate}
+        batch_size: 8
+        shuffle: false
+        use_start_end_token: false
+        num_workers: 8
+        pin_memory: true
+      test_ds:
+        manifest_filepath: null
+        sample_rate: ${model.sample_rate}
+        batch_size: 4
+        shuffle: false
+        use_start_end_token: false
+        num_workers: 8
+        pin_memory: true
+      tokenizer:
+        dir: /scratch/midway3/khanhnd/Ezspeech/tokenizer/vi_spe/tokenizer_spe_bpe_v1024
+        type: bpe
+        update_tokenizer: true
+      preprocessor:
+        _target_: nemo.collections.asr.modules.AudioToMelSpectrogramPreprocessor
+        sample_rate: ${model.sample_rate}
+        normalize: NA
+        window_size: 0.025
+        window_stride: 0.01
+        window: hann
+        features: 80
+        n_fft: 512
+        frame_splicing: 1
+        dither: 1.0e-05
+        pad_to: 0
+      spec_augment:
+        _target_: nemo.collections.asr.modules.SpectrogramAugmentation
+        freq_masks: 2
+        time_masks: 10
+        freq_width: 27
+        time_width: 0.05
+      encoder:
+        _target_: nemo.collections.asr.modules.ConformerEncoder
+        feat_in: ${model.preprocessor.features}
+        feat_out: -1
+        n_layers: 64
+        d_model: 512
+        use_bias: true
+        subsampling: dw_striding
+        subsampling_factor: 8
+        subsampling_conv_channels: 256
+        causal_downsampling: true
+        ff_expansion_factor: 4
+        self_attention_model: rel_pos
+        n_heads: 8
+        att_context_size:
+        - 70
+        - 13
+        att_context_style: chunked_limited
+        att_context_probs: null
+        xscaling: true
+        pos_emb_max_len: 5000
+        conv_kernel_size: 9
+        conv_norm_type: layer_norm
+        conv_context_size: causal
+        dropout: 0.1
+        dropout_pre_encoder: 0.1
+        dropout_emb: 0.0
+        dropout_att: 0.1
+        stochastic_depth_drop_prob: 0.0
+        stochastic_depth_mode: linear
+        stochastic_depth_start_layer: 1
+      decoder:
+        _target_: nemo.collections.asr.modules.RNNTDecoder
+        normalization_mode: null
+        random_state_sampling: false
+        blank_as_pad: true
+        prednet:
+          pred_hidden: ${model.model_defaults.pred_hidden}
+          pred_rnn_layers: 1
+          t_max: null
+          dropout: 0.2
+      joint:
+        _target_: nemo.collections.asr.modules.RNNTJoint
+        log_softmax: null
+        preserve_memory: false
+        fuse_loss_wer: true
+        fused_batch_size: 4
+        jointnet:
+          joint_hidden: ${model.model_defaults.joint_hidden}
+          activation: relu
+          dropout: 0.2
+      decoding:
+        strategy: greedy_batch
+        greedy:
+          max_symbols: 10
+        beam:
+          beam_size: 2
+          return_best_hypothesis: false
+          score_norm: true
+          tsd_max_sym_exp: 50
+          alsd_max_target_len: 2.0
+      aux_ctc:
+        ctc_loss_weight: 0.3
+        use_cer: false
+        ctc_reduction: mean_batch
+        decoder:
+          _target_: nemo.collections.asr.modules.ConvASRDecoder
+          feat_in: null
+          num_classes: -1
+          vocabulary: []
+        decoding:
+          strategy: greedy
+      interctc:
+        loss_weights: []
+        apply_at_layers: []
+      loss:
+        loss_name: default
+        warprnnt_numba_kwargs:
+          fastemit_lambda: 0.005
+          clamp: -1.0
+      optim:
+        name: adamw
+        lr: 0.1
+        betas:
+        - 0.9
+        - 0.98
+        weight_decay: 0.001
+        sched:
+          name: NoamAnnealing
+          d_model: 1024
+          warmup_steps: 100
+          warmup_ratio: null
+          min_lr: 1.0e-06
+      char_labels:
+        update_labels: false
+    trainer:
+      devices: -1
+      num_nodes: 1
+      max_epochs: 100
+      max_steps: -1
+      val_check_interval: 1.0
+      accelerator: auto
+      strategy:
+        _target_: lightning.pytorch.strategies.DDPStrategy
+        gradient_as_bucket_view: true
+      accumulate_grad_batches: 1
+      gradient_clip_val: 1.0
+      precision: bf16
+      log_every_n_steps: 10
+      enable_progress_bar: true
+      num_sanity_val_steps: 0
+      check_val_every_n_epoch: 1
+      sync_batchnorm: true
+      enable_checkpointing: false
+      logger: false
+      benchmark: false
+    exp_manager:
+      exp_dir: /scratch/midway3/khanhnd/asr_dev/checkpoints
+      name: ${name}
+      create_tensorboard_logger: true
+      create_checkpoint_callback: true
+      checkpoint_callback_params:
+        monitor: val_wer
+        mode: min
+        save_top_k: 5
+        always_save_nemo: true
+      resume_from_checkpoint: null
+      resume_if_exists: false
+      resume_ignore_no_checkpoint: false
+      create_wandb_logger: false
+      wandb_logger_kwargs:
+        name: null
+        project: null
+      version: test
+      use_datetime_version: false
+    init_from_nemo_model: /scratch/midway3/khanhnd/asr_dev/nemotron-speech-streaming-en-0.6b.nemo
+    
+[NeMo W 2026-04-30 16:21:59 nemo_logging:364] /scratch/midway3/khanhnd/miniconda3/envs/nemo/lib/python3.12/site-packages/lightning/fabric/plugins/environments/slurm.py:204: The `srun` command is available on your system but is not used. HINT: If your intention is to run Lightning on SLURM, prepend your python command with `srun` like so: srun python /scratch/midway3/khanhnd/NeMo/examples/asr/speech_to ...
+    
+Using bfloat16 Automatic Mixed Precision (AMP)
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+HPU available: False, using: 0 HPUs
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+[NeMo I 2026-04-30 16:21:59 exp_manager:587] ExpManager schema
+[NeMo I 2026-04-30 16:21:59 exp_manager:588] {'explicit_log_dir': None, 'exp_dir': None, 'name': None, 'version': None, 'use_datetime_version': True, 'resume_if_exists': False, 'resume_past_end': False, 'resume_ignore_no_checkpoint': False, 'resume_from_checkpoint': None, 'create_tensorboard_logger': True, 'summary_writer_kwargs': None, 'create_wandb_logger': False, 'wandb_logger_kwargs': None, 'create_mlflow_logger': False, 'mlflow_logger_kwargs': {'experiment_name': None, 'run_name': None, 'tracking_uri': None, 'tags': None, 'save_dir': './mlruns', 'prefix': '', 'artifact_location': None, 'run_id': None, 'log_model': False}, 'create_dllogger_logger': False, 'dllogger_logger_kwargs': {'verbose': False, 'stdout': False, 'json_file': './dllogger.json'}, 'create_clearml_logger': False, 'clearml_logger_kwargs': {'project': None, 'task': None, 'connect_pytorch': False, 'model_name': None, 'tags': None, 'log_model': False, 'log_cfg': False, 'log_metrics': False}, 'create_neptune_logger': False, 'neptune_logger_kwargs': None, 'create_checkpoint_callback': True, 'checkpoint_callback_params': {'filepath': None, 'dirpath': None, 'filename': None, 'monitor': 'val_loss', 'verbose': True, 'save_last': True, 'save_top_k': 3, 'save_weights_only': False, 'mode': 'min', 'auto_insert_metric_name': True, 'every_n_epochs': 1, 'every_n_train_steps': None, 'train_time_interval': None, 'prefix': None, 'postfix': '.nemo', 'save_best_model': False, 'always_save_nemo': False, 'save_nemo_on_train_end': True, 'model_parallel_size': None, 'save_on_train_epoch_end': False, 'async_save': False, 'save_last_n_optim_states': -1}, 'create_early_stopping_callback': False, 'create_ipl_epoch_stopper_callback': False, 'early_stopping_callback_params': {'monitor': 'val_loss', 'mode': 'min', 'min_delta': 0.001, 'patience': 10, 'verbose': True, 'strict': True, 'check_finite': True, 'stopping_threshold': None, 'divergence_threshold': None, 'check_on_train_epoch_end': None, 'log_rank_zero_only': False}, 'ipl_epoch_stopper_callback_params': {'enable_stop': True, 'stop_every_n_epochs': 1}, 'create_preemption_callback': True, 'files_to_copy': None, 'log_step_timing': True, 'log_delta_step_timing': False, 'step_timing_kwargs': {'reduction': 'mean', 'sync_cuda': False, 'buffer_size': 1}, 'disable_validation_on_resume': True, 'ema': {'enable': False, 'decay': 0.999, 'cpu_offload': False, 'validate_original_weights': False, 'every_n_steps': 1}, 'max_time_per_run': None, 'seconds_to_sleep': 5.0, 'create_straggler_detection_callback': False, 'straggler_detection_params': {'report_time_interval': 300.0, 'calc_relative_gpu_perf': True, 'calc_individual_gpu_perf': True, 'num_gpu_perf_scores_to_log': 5, 'gpu_relative_perf_threshold': 0.7, 'gpu_individual_perf_threshold': 0.7, 'stop_if_detected': False}, 'create_fault_tolerance_callback': False, 'fault_tolerance': {'workload_check_interval': 5.0, 'initial_rank_heartbeat_timeout': 3600.0, 'rank_heartbeat_timeout': 2700.0, 'calculate_timeouts': True, 'safety_factor': 5.0, 'rank_termination_signal': <Signals.SIGKILL: 9>, 'log_level': 'INFO', 'max_rank_restarts': 0, 'max_subsequent_job_failures': 0, 'additional_ft_launcher_args': '', 'simulated_fault': None}, 'log_tflops_per_sec_per_gpu': True}
+[NeMo I 2026-04-30 16:21:59 exp_manager:648] Experiments will be logged at /scratch/midway3/khanhnd/asr_dev/checkpoints/FastConformer-Hybrid-Transducer-CTC-BPE-Streaming/test
+[NeMo I 2026-04-30 16:21:59 exp_manager:1239] TensorboardLogger has been set up
+[NeMo I 2026-04-30 16:21:59 exp_manager:781] TFLOPs per sec per GPU will be calculated, conditioned on supported models. Defaults to -1 upon failure.
+[NeMo I 2026-04-30 16:22:04 mixins:184] Tokenizer SentencePieceTokenizer initialized with 1024 tokens
+[NeMo W 2026-04-30 16:22:04 modelPT:176] If you intend to do training or fine-tuning, please call the ModelPT.setup_training_data() method and provide a valid configuration file to setup the train data loader.
+    Train config : 
+    use_lhotse: true
+    skip_missing_manifest_entries: true
+    input_cfg: null
+    tarred_audio_filepaths: null
+    manifest_filepath: null
+    sample_rate: 16000
+    shuffle: true
+    num_workers: 2
+    pin_memory: true
+    max_duration: 40.0
+    min_duration: 0.1
+    text_field: answer
+    batch_duration: null
+    use_bucketing: true
+    max_tps: null
+    bucket_duration_bins: null
+    bucket_batch_size: null
+    num_buckets: null
+    bucket_buffer_size: null
+    shuffle_buffer_size: null
+    augmentor: null
+    
+[NeMo W 2026-04-30 16:22:04 modelPT:183] If you intend to do validation, please call the ModelPT.setup_validation_data() or ModelPT.setup_multiple_validation_data() method and provide a valid configuration file to setup the validation data loader(s). 
+    Validation config : 
+    use_lhotse: true
+    manifest_filepath: /data/ASR/en/librispeech/test-other.json
+    sample_rate: 16000
+    batch_size: 32
+    shuffle: false
+    max_duration: 40.0
+    min_duration: 0.1
+    num_workers: 2
+    pin_memory: true
+    text_field: answer
+    tarred_audio_filepaths: null
+    
+[NeMo I 2026-04-30 16:22:08 rnnt_models:226] Using RNNT Loss : warprnnt_numba
+    Loss warprnnt_numba_kwargs: {'fastemit_lambda': 0.005, 'clamp': -1.0}
+[NeMo I 2026-04-30 16:22:08 rnnt_models:226] Using RNNT Loss : warprnnt_numba
+    Loss warprnnt_numba_kwargs: {'fastemit_lambda': 0.005, 'clamp': -1.0}
+[NeMo W 2026-04-30 16:22:08 label_looping_base:125] No conditional node support for Cuda.
+    Cuda graphs with while loops are disabled, decoding speed will be slower
+    Reason: Driver supports cuda toolkit version 12.2, but the driver needs to support at least 12,6. Please update your cuda driver.
+[NeMo I 2026-04-30 16:22:08 rnnt_models:226] Using RNNT Loss : warprnnt_numba
+    Loss warprnnt_numba_kwargs: {'fastemit_lambda': 0.005, 'clamp': -1.0}
+[NeMo W 2026-04-30 16:22:08 label_looping_base:125] No conditional node support for Cuda.
+    Cuda graphs with while loops are disabled, decoding speed will be slower
+    Reason: Driver supports cuda toolkit version 12.2, but the driver needs to support at least 12,6. Please update your cuda driver.
+[NeMo I 2026-04-30 16:22:11 save_restore_connector:286] Model EncDecRNNTBPEModel was successfully restored from /scratch/midway3/khanhnd/asr_dev/nemotron-speech-streaming-en-0.6b.nemo.
+[NeMo I 2026-04-30 16:22:11 speech_to_text_finetune:164] Using the tokenizer provided through config
+[NeMo W 2026-04-30 16:22:11 modelPT:288] You tried to register an artifact under config key=tokenizer.model_path but an artifact for it has already been registered.
+[NeMo W 2026-04-30 16:22:11 modelPT:288] You tried to register an artifact under config key=tokenizer.vocab_path but an artifact for it has already been registered.
+[NeMo W 2026-04-30 16:22:11 modelPT:288] You tried to register an artifact under config key=tokenizer.spe_tokenizer_vocab but an artifact for it has already been registered.
+[NeMo I 2026-04-30 16:22:11 mixins:184] Tokenizer SentencePieceTokenizer initialized with 1024 tokens
+[NeMo I 2026-04-30 16:22:11 rnnt_models:226] Using RNNT Loss : warprnnt_numba
+    Loss warprnnt_numba_kwargs: {'fastemit_lambda': 0.005, 'clamp': -1.0}
+[NeMo W 2026-04-30 16:22:11 label_looping_base:125] No conditional node support for Cuda.
+    Cuda graphs with while loops are disabled, decoding speed will be slower
+    Reason: Driver supports cuda toolkit version 12.2, but the driver needs to support at least 12,6. Please update your cuda driver.
+[NeMo I 2026-04-30 16:22:11 rnnt_bpe_models:385] Changed decoder to output to ['<unk>', '▁t', 'ng', '▁c', '▁đ', 'nh', '▁l', '▁m', '▁th', '▁v', '▁ch', '▁b', '▁h', '▁n', '▁k', '▁nh', '▁s', '▁tr', '▁kh', '▁ng', '▁g', '▁là', 'ông', '▁p', '▁r', '▁d', '▁ph', '▁cá', 'ên', '▁gi', '▁và', 'ời', '▁có', '▁q', '▁qu', '▁không', 'ột', 'ình', 'iệ', '▁một', 'iế', '▁củ', 'ới', '▁của', '▁x', 'ượ', 'ôi', 'ất', 'ười', 'ày', 'ại', '▁như', 'anh', '▁nó', '▁người', '▁các', 'ược', 'uy', 'ong', '▁đi', '▁được', '▁mà', '▁thì', '▁cho', '▁cái', 'ay', '▁mình', 'ững', 'ai', 'ấy', '▁những', '▁tôi', 'ân', 'ạn', 'ều', '▁này', '▁đó', '▁trong', 'ây', 'ải', '▁ngh', 'on', 'ần', '▁đã', 'ác', '▁với', '▁anh', 'an', 'em', 'ao', '▁cũ', '▁để', 'ướ', '▁chú', '▁cũng', '▁bạn', '▁sẽ', '▁ta', 'ươ', '▁con', '▁ra', '▁cả', 'ồi', '▁ti', '▁lại', 'ang', 'uố', 'ến', '▁làm', '▁nhi', '▁thể', '▁em', '▁khi', 'ước', '▁ở', 'ết', '▁phải', '▁họ', 'au', 'ành', 'ch', 'ầu', 'âu', '▁đến', '▁chúng', 'ườ', '▁về', 'iết', 'ương', 'ường', 'ào', '▁rồi', 'iện', 'ức', 'ơn', '▁nhưng', 'ăm', 'oà', 'ật', 'ận', 'ực', 'inh', '▁từ', '▁nói', 'òn', '▁độ', '▁vào', 'ằng', '▁việ', 'ính', '▁thế', 'ền', '▁gì', 'ùng', '▁sự', 'ăn', '▁còn', 'àng', 'ản', '▁số', '▁nhiều', '▁đây', 'iến', 'ậy', 'iể', '▁công', '▁hai', '▁chỉ', 'ối', '▁rất', '▁ông', 'iên', 'ung', 'ưa', '▁thấy', '▁nhà', 'ữa', '▁cô', '▁đầu', '▁nào', 'úc', '▁việc', 'át', '▁vậy', '▁biết', 'eo', 'êu', '▁bị', 'ơi', 'ôn', 'ồng', '▁chuy', 'ăng', '▁sau', '▁ho', 'ắt', '▁vì', '▁giờ', '▁khác', '▁hơn', '▁thành', '▁bà', 'áng', 'ái', 'ẫn', 'ọi', 'ộc', '▁y', '▁nên', '▁trên', '▁tiế', 'ắc', 'am', '▁năm', 'ếu', '▁ngày', 'ện', 'án', '▁lu', 'ục', '▁đang', 'ập', 'ích', '▁sao', '▁điều', 'òng', 'ổi', 'âm', '▁chị', '▁chính', '▁lên', 'ặt', '▁đị', 'uộc', 'ội', 'uốn', '▁mới', 'oàn', '▁nghĩ', '▁theo', 'ánh', '▁nhất', '▁tại', '▁cách', '▁quan', '▁hay', 'ặc', '▁nếu', '▁cùng', 'áo', '▁hiện', '▁nữa', 'ỏi', '▁thời', '▁nước', '▁học', '▁trước', '▁nhân', '▁muốn', 'ài', 'ốc', 'ấn', '▁mẹ', '▁cảm', 'ứng', '▁ba', 'ìn', '▁rằng', '▁quy', '▁qua', 'ống', '▁chuyện', 'ạo', 'ảo', 'ạnh', 'iệu', '▁do', 'in', '▁động', '▁ăn', 'iểu', 'êm', '▁vẫn', '▁tư', '▁ấy', '▁tự', '▁mọi', 'ượng', '▁thôi', '▁cứ', '▁thu', '▁lúc', '▁thứ', '▁lo', '▁nhận', '▁thực', '▁quá', '▁tới', '▁sống', '▁cuộc', '▁kho', 'ừng', 'ắn', '▁đâu', '▁định', '▁hàng', '▁gia', 'ởng', '▁chi', '▁đồng', '▁luôn', '▁cần', 'ọng', 'úng', 'ỗi', 'ấp', 'ậu', 'ốt', '▁cơ', 'iệt', '▁ý', 'en', 'ạt', '▁lớ', 'ấu', '▁ai', '▁tình', '▁dụ', 'áp', '▁nay', '▁lý', '▁nhìn', '▁bên', '▁tiếp', '▁tâm', '▁chưa', '▁mặt', 'ám', '▁tuy', 'ừa', '▁bản', '▁hết', '▁vị', 'ắm', '▁phần', 'ảng', '▁tin', 'ắng', '▁nhau', 'oài', 'uống', '▁tu', '▁bộ', '▁hình', 'ẳng', 'ôm', 'ửa', 'ìm', '▁nguy', '▁đối', '▁tiền', 'ồn', '▁thật', 'ách', '▁bằng', '▁sinh', 'ươi', '▁thân', '▁câu', '▁thường', '▁lần', '▁trở', '▁trường', 'ọn', '▁hành', '▁nhiên', '▁xu', '▁khó', '▁bây', '▁phát', '▁tìm', '▁yêu', '▁trung', '▁bắt', 'ầm', '▁đường', '▁lớn', '▁đúng', '▁bố', 'iệm', '▁nghe', '▁tay', '▁bao', '▁gian', '▁hã', 'ua', 'ởi', '▁năng', '▁điể', '▁má', '▁1', '▁đều', '▁dụng', 'ợp', 'ảy', '▁tất', 'àn', '▁đấy', '▁thông', '▁quốc', '▁hỏi', '▁cao', '▁lời', '▁hợp', 'ịch', '▁ngoài', '▁chí', '▁hôm', '▁toàn', '▁tốt', '▁bảo', '▁điểm', 'ặp', '▁cậu', '▁mươi', '▁nam', 'ệnh', '▁hiểu', '▁giới', '▁dân', 'ạng', '▁giá', '▁quân', '▁vô', '▁hội', '▁thức', '▁chứ', '▁chủ', '▁vừa', 'óng', '▁bất', 'úp', '▁viên', '▁bình', 'ầy', '▁kinh', '▁dự', '▁thương', '▁xem', '▁kết', 'ướng', '▁trọng', '▁đại', '▁ki', '▁tính', 'ễn', 'iển', '▁tổ', 'iệp', '▁lực', '▁đề', '▁chiến', '▁2', 'ợi', '▁trình', '▁thích', 'út', '▁xin', '▁tiếng', '▁kỳ', '▁giả', '▁lấy', '▁hãy', 'ảnh', '▁đời', '▁giúp', '▁chiế', 'ạc', 'uối', '▁thị', '▁gặp', 'ưởng', '▁sản', 'áu', '▁phòng', '▁phí', 'ẩn', '▁vi', 'ển', '▁bỏ', '▁tạo', '▁bởi', '▁tiên', 'ọc', '▁quả', '▁trăm', '▁thủ', '▁giải', '▁dư', '▁hoặc', '▁tập', '▁gọi', '▁bu', '▁xe', '▁sử', '▁ngay', '▁thêm', '▁đưa', '▁di', '▁tháng', '▁nha', '▁xuất', '▁chẳng', 'er', 'ạy', '▁liên', '▁an', '▁lượng', '▁đánh', '▁tho', '▁vụ', 'ẩm', '▁cầu', 'ẹp', '▁mỗi', '▁quyết', '▁vật', '▁phương', '▁chắc', '▁khu', 'óc', '▁nhỏ', '▁mấy', 'ấm', '▁sáng', '▁xuống', '▁đất', '▁thay', '▁tác', '▁bệnh', '▁mất', 'ạch', '▁hoàn', '▁tế', '▁nơi', '▁mắt', 'ộng', '▁lắm', 'ét', '▁dù', '▁việt', '▁lòng', '▁nghĩa', 'ứa', '▁tài', '▁tên', '▁từng', 'ar', '▁mạnh', '▁trị', '▁biệt', 'ạm', '▁mang', '▁sức', '▁chu', '▁khiến', '▁dùng', '▁tiêu', 'ít', '▁bé', 'ỉnh', '▁á', '▁đổi', '▁hệ', '▁đình', '▁gần', 'iền', '▁bác', '▁mười', 'ắp', '▁nghiệp', '▁trời', '▁chơi', '▁đo', '▁vấn', '▁cố', 'ép', '▁mua', '▁loại', '▁ảnh', '▁trả', '▁minh', '▁tưởng', '▁gh', '▁đội', '▁cảnh', '▁đẹp', '▁pháp', '▁vu', '▁văn', '▁to', '▁cuối', 'uyền', '▁chiếc', 'óa', '▁chất', '▁nhớ', '▁máy', '▁báo', '▁sĩ', '▁càng', '▁chết', '▁trí', '▁cây', '▁đủ', 'ằm', '▁khách', '▁tục', '▁nguyên', '▁co', '▁lã', '▁mày', '▁đặc', '▁chân', 'iểm', '▁cấp', '▁giống', '▁sách', '▁đừng', '▁gái', '▁so', '▁bán', '▁phía', '▁à', '▁quý', 'iếu', '▁đơn', '▁tăng', 'ặng', '▁mỹ', '▁cổ', '▁khoảng', '▁a', '▁chồng', '▁thần', '▁trẻ', '▁dễ', '▁đồ', '▁vui', '▁hóa', 'ốn', '▁vợ', '▁rõ', '▁xong', '▁sợ', '▁chọn', '▁hiệu', '▁lư', '▁sát', '▁dưới', 'ệt', 'im', '▁hoa', '▁cửa', '▁giữa', '▁điện', '▁quay', '▁triển', '▁kể', '▁mở', '▁ngồi', '▁nội', 'ậm', '▁chia', '▁lâu', '▁phẩm', '▁dẫn', '▁bước', '▁lập', '▁thống', '▁ít', '▁đạo', '▁bốn', '▁chịu', '▁duy', '▁kia', '▁huy', '00', '▁đứng', '▁địa', '▁ơi', '▁giáo', '▁chuyển', '▁chạy', '▁thanh', '▁tỉnh', '▁tức', '▁bàn', '▁biến', '▁phụ', '▁đứa', 'iếm', '▁nhanh', '▁tương', '▁tử', '▁tiến', '▁xa', '▁tuổi', '▁bài', '▁hướng', '▁khỏi', '▁chức', '▁thiết', '▁đáng', 'ềm', '▁ạ', '▁quyền', 'ãi', '▁dài', '▁o', '▁xã', '▁đặt', '▁thái', '▁tranh', 'êng', '▁hoà', '▁tượng', '▁sang', '▁tích', '▁ty', '▁cứu', '▁chỗ', '▁đông', '▁giữ', '▁tối', '▁lợi', '▁màu', 'àu', '▁hoàng', '▁khả', '▁chút', '▁giao', 'ón', '▁chứng', '▁mục', '▁ri', '▁diễn', '▁cha', '▁hồi', '▁đàn', '▁doanh', '▁3', '▁lẽ', '▁nè', '▁chung', '▁cực', '▁nữ', '▁xác', '▁kiến', '▁trái', '▁sở', 'òa', '▁mù', '▁suy', '▁khí', '▁trang', '▁liệu', '▁ngo', '▁thằng', '▁u', '▁ban', '▁dạ', '▁ké', '▁vũ', '▁vực', '▁đau', '▁đôi', '▁truyền', '▁thi', '▁nổi', '▁đấu', '▁tham', '▁nghiệm', '▁tinh', 'óm', '▁phân', '▁án', '▁vài', '▁kế', '▁tao', '▁vẻ', '▁hoạt', '▁bóng', '▁hả', '▁nằm', '▁chế', '▁mặc', '▁trai', '▁ngủ', '▁chín', '▁mức', 'ĩnh', '▁phố', '▁phục', '▁triệu', '▁coi', '▁kiếm', '▁chào', '▁nghi', '▁cháu', '▁xảy', '▁đức', '▁ngu', '▁sai', 'el', '▁thầy', '▁yếu', '▁ủ', '▁đêm', '▁gây', '▁sáu', '▁nga', '▁tiết', '▁ơn', '▁thuộc', 'ượt', '▁dịch', 'ựa', 'ếp', '▁cụ', '▁khá', '▁hộ', '▁phúc', '▁bay', '▁khổ', '▁hà', '▁linh', '▁thiên', '▁uống', '▁hồ', '▁hơi', '▁cười', '▁ứng', '▁riêng', '▁đầy', '▁vệ', '▁trò', '▁vọng', '▁kẻ', '▁đá', '▁cạnh', 'úi', '▁tổng', '▁kiểm', '▁lịch', '▁món', '▁giác', '▁thuật', '▁kỹ', '▁trận', '▁hạnh', '▁mai', '▁nghìn', '▁thử', '▁quen', '▁chuẩn', '▁nhiệm', '▁cư', '▁đạt', '▁thư', '▁mong', '▁tây', '▁hạn', '▁dành', 'âng', '▁phá', '▁phong', '▁chương', '▁nhé', '▁lỗi', '▁hưởng', 'es', '▁ma', '▁đoạn', '▁f', '▁vùng', '▁bảy', 'uyên', '▁xây', '▁sẻ', '▁hắn', '▁kiểu', '▁đọc', '▁diện', '▁viết', '▁trưởng', '▁dựng', '▁tra', '▁tám', '▁yên', '▁nhật', '▁phản', '▁sâu', '▁áo', '▁căn', '▁áp', 'èo', '▁ni', '▁bánh', '▁nghệ', '▁giảm', '▁quanh', '▁xúc', '▁ví', 'uốt', '▁mạng', '▁hu', '▁', 'n', 'h', 't', 'c', 'i', 'g', 'a', 'm', 'đ', 'à', 'u', 'o', 'l', 'y', 'v', 'ư', 'r', 'á', 'b', 'k', 'ô', 'ó', 's', 'p', 'ì', 'ế', 'ạ', 'ộ', 'ả', 'ấ', 'ờ', 'ê', 'd', 'â', 'ớ', 'ố', 'ệ', 'e', 'ề', 'ể', 'ủ', 'ậ', 'ợ', 'ơ', 'q', 'ú', 'ầ', 'ữ', 'ị', 'x', 'ọ', 'ứ', 'í', 'ồ', 'ự', 'ã', 'ở', 'ă', 'ắ', 'ò', 'ũ', 'ừ', 'ụ', 'ẽ', 'ặ', 'ù', 'ổ', 'ỏ', 'ỉ', 'ằ', 'ử', 'ý', 'é', 'ĩ', 'ẹ', 'ẫ', 'ỗ', 'ẻ', 'ẩ', 'ễ', '0', 'è', 'ẳ', '1', '2', 'ỡ', 'ỹ', 'õ', 'ỳ', '3', 'f', 'ỷ', '5', 'w', '4', '9', '6', 'z', 'ẵ', '7', '8', '-', 'ỵ', '&', '>', '<'] vocabulary.
+[NeMo I 2026-04-30 16:24:04 collections:201] Dataset loaded with 3362487 files totalling 3730.16 hours
+[NeMo I 2026-04-30 16:24:04 collections:202] 1148 files were filtered totalling 8.50 hours
+[NeMo I 2026-04-30 16:25:55 collections:201] Dataset loaded with 3363635 files totalling 3738.66 hours
+[NeMo I 2026-04-30 16:25:55 collections:202] 0 files were filtered totalling 0.00 hours
+[NeMo I 2026-04-30 16:25:55 modelPT:782] Optimizer config = AdamW (
+    Parameter Group 0
+        amsgrad: False
+        betas: [0.9, 0.98]
+        capturable: False
+        differentiable: False
+        eps: 1e-08
+        foreach: None
+        fused: None
+        lr: 0.1
+        maximize: False
+        weight_decay: 0.001
+    )
+[NeMo I 2026-04-30 16:25:55 lr_scheduler:995] Scheduler "<nemo.core.optim.lr_scheduler.NoamAnnealing object at 0x7f1f09b09a90>" 
+    will be used during training (effective maximum steps = 16812500) - 
+    Parameters : 
+    (d_model: 1024
+    warmup_steps: 100
+    warmup_ratio: null
+    min_lr: 1.0e-06
+    max_steps: 16812500
+    )
+[NeMo W 2026-04-30 16:25:56 nemo_logging:364] /scratch/midway3/khanhnd/miniconda3/envs/nemo/lib/python3.12/site-packages/lightning/fabric/plugins/environments/slurm.py:204: The `srun` command is available on your system but is not used. HINT: If your intention is to run Lightning on SLURM, prepend your python command with `srun` like so: srun python /scratch/midway3/khanhnd/NeMo/examples/asr/speech_to ...
+    
+Initializing distributed: GLOBAL_RANK: 0, MEMBER: 1/2
+/scratch/midway3/khanhnd/miniconda3/envs/nemo/lib/python3.12/site-packages/requests/__init__.py:86: RequestsDependencyWarning: Unable to find acceptable character detection dependency (chardet or charset_normalizer).
+  warnings.warn(
+OneLogger: Setting error_handling_strategy to DISABLE_QUIETLY_AND_REPORT_METRIC_ERROR for rank (rank=0) with OneLogger disabled. To override: explicitly set error_handling_strategy parameter.
+No exporters were provided. This means that no telemetry data will be collected.
+[NeMo I 2026-04-30 16:26:08 speech_to_text_finetune:198] Hydra config: name: FastConformer-Hybrid-Transducer-CTC-BPE-Streaming
+    model:
+      sample_rate: 16000
+      compute_eval_loss: false
+      log_prediction: true
+      skip_nan_grad: false
+      model_defaults:
+        enc_hidden: ${model.encoder.d_model}
+        pred_hidden: 640
+        joint_hidden: 640
+      train_ds:
+        manifest_filepath: /scratch/midway3/khanhnd/data/metadata/merged.jsonl
+        sample_rate: ${model.sample_rate}
+        batch_size: 10
+        shuffle: true
+        num_workers: 8
+        pin_memory: true
+        max_duration: 20
+        min_duration: 0.1
+        is_tarred: false
+        tarred_audio_filepaths: null
+        shuffle_n: 2048
+        bucketing_strategy: synced_randomized
+        bucketing_batch_size: null
+      validation_ds:
+        manifest_filepath: /scratch/midway3/khanhnd/data/metadata/merged.jsonl
+        sample_rate: ${model.sample_rate}
+        batch_size: 8
+        shuffle: false
+        use_start_end_token: false
+        num_workers: 8
+        pin_memory: true
+      test_ds:
+        manifest_filepath: null
+        sample_rate: ${model.sample_rate}
+        batch_size: 4
+        shuffle: false
+        use_start_end_token: false
+        num_workers: 8
+        pin_memory: true
+      tokenizer:
+        dir: /scratch/midway3/khanhnd/Ezspeech/tokenizer/vi_spe/tokenizer_spe_bpe_v1024
+        type: bpe
+        update_tokenizer: true
+      preprocessor:
+        _target_: nemo.collections.asr.modules.AudioToMelSpectrogramPreprocessor
+        sample_rate: ${model.sample_rate}
+        normalize: NA
+        window_size: 0.025
+        window_stride: 0.01
+        window: hann
+        features: 80
+        n_fft: 512
+        frame_splicing: 1
+        dither: 1.0e-05
+        pad_to: 0
+      spec_augment:
+        _target_: nemo.collections.asr.modules.SpectrogramAugmentation
+        freq_masks: 2
+        time_masks: 10
+        freq_width: 27
+        time_width: 0.05
+      encoder:
+        _target_: nemo.collections.asr.modules.ConformerEncoder
+        feat_in: ${model.preprocessor.features}
+        feat_out: -1
+        n_layers: 64
+        d_model: 512
+        use_bias: true
+        subsampling: dw_striding
+        subsampling_factor: 8
+        subsampling_conv_channels: 256
+        causal_downsampling: true
+        ff_expansion_factor: 4
+        self_attention_model: rel_pos
+        n_heads: 8
+        att_context_size:
+        - 70
+        - 13
+        att_context_style: chunked_limited
+        att_context_probs: null
+        xscaling: true
+        pos_emb_max_len: 5000
+        conv_kernel_size: 9
+        conv_norm_type: layer_norm
+        conv_context_size: causal
+        dropout: 0.1
+        dropout_pre_encoder: 0.1
+        dropout_emb: 0.0
+        dropout_att: 0.1
+        stochastic_depth_drop_prob: 0.0
+        stochastic_depth_mode: linear
+        stochastic_depth_start_layer: 1
+      decoder:
+        _target_: nemo.collections.asr.modules.RNNTDecoder
+        normalization_mode: null
+        random_state_sampling: false
+        blank_as_pad: true
+        prednet:
+          pred_hidden: ${model.model_defaults.pred_hidden}
+          pred_rnn_layers: 1
+          t_max: null
+          dropout: 0.2
+      joint:
+        _target_: nemo.collections.asr.modules.RNNTJoint
+        log_softmax: null
+        preserve_memory: false
+        fuse_loss_wer: true
+        fused_batch_size: 4
+        jointnet:
+          joint_hidden: ${model.model_defaults.joint_hidden}
+          activation: relu
+          dropout: 0.2
+      decoding:
+        strategy: greedy_batch
+        greedy:
+          max_symbols: 10
+        beam:
+          beam_size: 2
+          return_best_hypothesis: false
+          score_norm: true
+          tsd_max_sym_exp: 50
+          alsd_max_target_len: 2.0
+      aux_ctc:
+        ctc_loss_weight: 0.3
+        use_cer: false
+        ctc_reduction: mean_batch
+        decoder:
+          _target_: nemo.collections.asr.modules.ConvASRDecoder
+          feat_in: null
+          num_classes: -1
+          vocabulary: []
+        decoding:
+          strategy: greedy
+      interctc:
+        loss_weights: []
+        apply_at_layers: []
+      loss:
+        loss_name: default
+        warprnnt_numba_kwargs:
+          fastemit_lambda: 0.005
+          clamp: -1.0
+      optim:
+        name: adamw
+        lr: 0.1
+        betas:
+        - 0.9
+        - 0.98
+        weight_decay: 0.001
+        sched:
+          name: NoamAnnealing
+          d_model: 1024
+          warmup_steps: 100
+          warmup_ratio: null
+          min_lr: 1.0e-06
+      char_labels:
+        update_labels: false
+    trainer:
+      devices: -1
+      num_nodes: 1
+      max_epochs: 100
+      max_steps: -1
+      val_check_interval: 1.0
+      accelerator: auto
+      strategy:
+        _target_: lightning.pytorch.strategies.DDPStrategy
+        gradient_as_bucket_view: true
+      accumulate_grad_batches: 1
+      gradient_clip_val: 1.0
+      precision: bf16
+      log_every_n_steps: 10
+      enable_progress_bar: true
+      num_sanity_val_steps: 0
+      check_val_every_n_epoch: 1
+      sync_batchnorm: true
+      enable_checkpointing: false
+      logger: false
+      benchmark: false
+    exp_manager:
+      exp_dir: /scratch/midway3/khanhnd/asr_dev/checkpoints
+      name: ${name}
+      create_tensorboard_logger: true
+      create_checkpoint_callback: true
+      checkpoint_callback_params:
+        monitor: val_wer
+        mode: min
+        save_top_k: 5
+        always_save_nemo: true
+      resume_from_checkpoint: null
+      resume_if_exists: false
+      resume_ignore_no_checkpoint: false
+      create_wandb_logger: false
+      wandb_logger_kwargs:
+        name: null
+        project: null
+      version: test
+      use_datetime_version: false
+    init_from_nemo_model: /scratch/midway3/khanhnd/asr_dev/nemotron-speech-streaming-en-0.6b.nemo
+    
+[NeMo I 2026-04-30 16:26:08 exp_manager:587] ExpManager schema
+[NeMo I 2026-04-30 16:26:08 exp_manager:588] {'explicit_log_dir': None, 'exp_dir': None, 'name': None, 'version': None, 'use_datetime_version': True, 'resume_if_exists': False, 'resume_past_end': False, 'resume_ignore_no_checkpoint': False, 'resume_from_checkpoint': None, 'create_tensorboard_logger': True, 'summary_writer_kwargs': None, 'create_wandb_logger': False, 'wandb_logger_kwargs': None, 'create_mlflow_logger': False, 'mlflow_logger_kwargs': {'experiment_name': None, 'run_name': None, 'tracking_uri': None, 'tags': None, 'save_dir': './mlruns', 'prefix': '', 'artifact_location': None, 'run_id': None, 'log_model': False}, 'create_dllogger_logger': False, 'dllogger_logger_kwargs': {'verbose': False, 'stdout': False, 'json_file': './dllogger.json'}, 'create_clearml_logger': False, 'clearml_logger_kwargs': {'project': None, 'task': None, 'connect_pytorch': False, 'model_name': None, 'tags': None, 'log_model': False, 'log_cfg': False, 'log_metrics': False}, 'create_neptune_logger': False, 'neptune_logger_kwargs': None, 'create_checkpoint_callback': True, 'checkpoint_callback_params': {'filepath': None, 'dirpath': None, 'filename': None, 'monitor': 'val_loss', 'verbose': True, 'save_last': True, 'save_top_k': 3, 'save_weights_only': False, 'mode': 'min', 'auto_insert_metric_name': True, 'every_n_epochs': 1, 'every_n_train_steps': None, 'train_time_interval': None, 'prefix': None, 'postfix': '.nemo', 'save_best_model': False, 'always_save_nemo': False, 'save_nemo_on_train_end': True, 'model_parallel_size': None, 'save_on_train_epoch_end': False, 'async_save': False, 'save_last_n_optim_states': -1}, 'create_early_stopping_callback': False, 'create_ipl_epoch_stopper_callback': False, 'early_stopping_callback_params': {'monitor': 'val_loss', 'mode': 'min', 'min_delta': 0.001, 'patience': 10, 'verbose': True, 'strict': True, 'check_finite': True, 'stopping_threshold': None, 'divergence_threshold': None, 'check_on_train_epoch_end': None, 'log_rank_zero_only': False}, 'ipl_epoch_stopper_callback_params': {'enable_stop': True, 'stop_every_n_epochs': 1}, 'create_preemption_callback': True, 'files_to_copy': None, 'log_step_timing': True, 'log_delta_step_timing': False, 'step_timing_kwargs': {'reduction': 'mean', 'sync_cuda': False, 'buffer_size': 1}, 'disable_validation_on_resume': True, 'ema': {'enable': False, 'decay': 0.999, 'cpu_offload': False, 'validate_original_weights': False, 'every_n_steps': 1}, 'max_time_per_run': None, 'seconds_to_sleep': 5.0, 'create_straggler_detection_callback': False, 'straggler_detection_params': {'report_time_interval': 300.0, 'calc_relative_gpu_perf': True, 'calc_individual_gpu_perf': True, 'num_gpu_perf_scores_to_log': 5, 'gpu_relative_perf_threshold': 0.7, 'gpu_individual_perf_threshold': 0.7, 'stop_if_detected': False}, 'create_fault_tolerance_callback': False, 'fault_tolerance': {'workload_check_interval': 5.0, 'initial_rank_heartbeat_timeout': 3600.0, 'rank_heartbeat_timeout': 2700.0, 'calculate_timeouts': True, 'safety_factor': 5.0, 'rank_termination_signal': <Signals.SIGKILL: 9>, 'log_level': 'INFO', 'max_rank_restarts': 0, 'max_subsequent_job_failures': 0, 'additional_ft_launcher_args': '', 'simulated_fault': None}, 'log_tflops_per_sec_per_gpu': True}
+[NeMo I 2026-04-30 16:26:08 exp_manager:648] Experiments will be logged at /scratch/midway3/khanhnd/asr_dev/checkpoints/FastConformer-Hybrid-Transducer-CTC-BPE-Streaming/test
+[NeMo I 2026-04-30 16:26:08 exp_manager:1239] TensorboardLogger has been set up
+[NeMo I 2026-04-30 16:26:08 exp_manager:781] TFLOPs per sec per GPU will be calculated, conditioned on supported models. Defaults to -1 upon failure.
+[NeMo I 2026-04-30 16:26:11 mixins:184] Tokenizer SentencePieceTokenizer initialized with 1024 tokens
+[NeMo W 2026-04-30 16:26:11 modelPT:176] If you intend to do training or fine-tuning, please call the ModelPT.setup_training_data() method and provide a valid configuration file to setup the train data loader.
+    Train config : 
+    use_lhotse: true
+    skip_missing_manifest_entries: true
+    input_cfg: null
+    tarred_audio_filepaths: null
+    manifest_filepath: null
+    sample_rate: 16000
+    shuffle: true
+    num_workers: 2
+    pin_memory: true
+    max_duration: 40.0
+    min_duration: 0.1
+    text_field: answer
+    batch_duration: null
+    use_bucketing: true
+    max_tps: null
+    bucket_duration_bins: null
+    bucket_batch_size: null
+    num_buckets: null
+    bucket_buffer_size: null
+    shuffle_buffer_size: null
+    augmentor: null
+    
+[NeMo W 2026-04-30 16:26:11 modelPT:183] If you intend to do validation, please call the ModelPT.setup_validation_data() or ModelPT.setup_multiple_validation_data() method and provide a valid configuration file to setup the validation data loader(s). 
+    Validation config : 
+    use_lhotse: true
+    manifest_filepath: /data/ASR/en/librispeech/test-other.json
+    sample_rate: 16000
+    batch_size: 32
+    shuffle: false
+    max_duration: 40.0
+    min_duration: 0.1
+    num_workers: 2
+    pin_memory: true
+    text_field: answer
+    tarred_audio_filepaths: null
+    
+[NeMo I 2026-04-30 16:26:15 rnnt_models:226] Using RNNT Loss : warprnnt_numba
+    Loss warprnnt_numba_kwargs: {'fastemit_lambda': 0.005, 'clamp': -1.0}
+[NeMo I 2026-04-30 16:26:15 rnnt_models:226] Using RNNT Loss : warprnnt_numba
+    Loss warprnnt_numba_kwargs: {'fastemit_lambda': 0.005, 'clamp': -1.0}
+[NeMo W 2026-04-30 16:26:15 label_looping_base:125] No conditional node support for Cuda.
+    Cuda graphs with while loops are disabled, decoding speed will be slower
+    Reason: Driver supports cuda toolkit version 12.2, but the driver needs to support at least 12,6. Please update your cuda driver.
+[NeMo I 2026-04-30 16:26:15 rnnt_models:226] Using RNNT Loss : warprnnt_numba
+    Loss warprnnt_numba_kwargs: {'fastemit_lambda': 0.005, 'clamp': -1.0}
+[NeMo W 2026-04-30 16:26:15 label_looping_base:125] No conditional node support for Cuda.
+    Cuda graphs with while loops are disabled, decoding speed will be slower
+    Reason: Driver supports cuda toolkit version 12.2, but the driver needs to support at least 12,6. Please update your cuda driver.
+[NeMo I 2026-04-30 16:26:18 save_restore_connector:286] Model EncDecRNNTBPEModel was successfully restored from /scratch/midway3/khanhnd/asr_dev/nemotron-speech-streaming-en-0.6b.nemo.
+[NeMo I 2026-04-30 16:26:18 speech_to_text_finetune:164] Using the tokenizer provided through config
+[NeMo W 2026-04-30 16:26:18 modelPT:288] You tried to register an artifact under config key=tokenizer.model_path but an artifact for it has already been registered.
+[NeMo W 2026-04-30 16:26:18 modelPT:288] You tried to register an artifact under config key=tokenizer.vocab_path but an artifact for it has already been registered.
+[NeMo W 2026-04-30 16:26:18 modelPT:288] You tried to register an artifact under config key=tokenizer.spe_tokenizer_vocab but an artifact for it has already been registered.
+[NeMo I 2026-04-30 16:26:18 mixins:184] Tokenizer SentencePieceTokenizer initialized with 1024 tokens
+[NeMo I 2026-04-30 16:26:18 rnnt_models:226] Using RNNT Loss : warprnnt_numba
+    Loss warprnnt_numba_kwargs: {'fastemit_lambda': 0.005, 'clamp': -1.0}
+[NeMo W 2026-04-30 16:26:18 label_looping_base:125] No conditional node support for Cuda.
+    Cuda graphs with while loops are disabled, decoding speed will be slower
+    Reason: Driver supports cuda toolkit version 12.2, but the driver needs to support at least 12,6. Please update your cuda driver.
+[NeMo I 2026-04-30 16:26:18 rnnt_bpe_models:385] Changed decoder to output to ['<unk>', '▁t', 'ng', '▁c', '▁đ', 'nh', '▁l', '▁m', '▁th', '▁v', '▁ch', '▁b', '▁h', '▁n', '▁k', '▁nh', '▁s', '▁tr', '▁kh', '▁ng', '▁g', '▁là', 'ông', '▁p', '▁r', '▁d', '▁ph', '▁cá', 'ên', '▁gi', '▁và', 'ời', '▁có', '▁q', '▁qu', '▁không', 'ột', 'ình', 'iệ', '▁một', 'iế', '▁củ', 'ới', '▁của', '▁x', 'ượ', 'ôi', 'ất', 'ười', 'ày', 'ại', '▁như', 'anh', '▁nó', '▁người', '▁các', 'ược', 'uy', 'ong', '▁đi', '▁được', '▁mà', '▁thì', '▁cho', '▁cái', 'ay', '▁mình', 'ững', 'ai', 'ấy', '▁những', '▁tôi', 'ân', 'ạn', 'ều', '▁này', '▁đó', '▁trong', 'ây', 'ải', '▁ngh', 'on', 'ần', '▁đã', 'ác', '▁với', '▁anh', 'an', 'em', 'ao', '▁cũ', '▁để', 'ướ', '▁chú', '▁cũng', '▁bạn', '▁sẽ', '▁ta', 'ươ', '▁con', '▁ra', '▁cả', 'ồi', '▁ti', '▁lại', 'ang', 'uố', 'ến', '▁làm', '▁nhi', '▁thể', '▁em', '▁khi', 'ước', '▁ở', 'ết', '▁phải', '▁họ', 'au', 'ành', 'ch', 'ầu', 'âu', '▁đến', '▁chúng', 'ườ', '▁về', 'iết', 'ương', 'ường', 'ào', '▁rồi', 'iện', 'ức', 'ơn', '▁nhưng', 'ăm', 'oà', 'ật', 'ận', 'ực', 'inh', '▁từ', '▁nói', 'òn', '▁độ', '▁vào', 'ằng', '▁việ', 'ính', '▁thế', 'ền', '▁gì', 'ùng', '▁sự', 'ăn', '▁còn', 'àng', 'ản', '▁số', '▁nhiều', '▁đây', 'iến', 'ậy', 'iể', '▁công', '▁hai', '▁chỉ', 'ối', '▁rất', '▁ông', 'iên', 'ung', 'ưa', '▁thấy', '▁nhà', 'ữa', '▁cô', '▁đầu', '▁nào', 'úc', '▁việc', 'át', '▁vậy', '▁biết', 'eo', 'êu', '▁bị', 'ơi', 'ôn', 'ồng', '▁chuy', 'ăng', '▁sau', '▁ho', 'ắt', '▁vì', '▁giờ', '▁khác', '▁hơn', '▁thành', '▁bà', 'áng', 'ái', 'ẫn', 'ọi', 'ộc', '▁y', '▁nên', '▁trên', '▁tiế', 'ắc', 'am', '▁năm', 'ếu', '▁ngày', 'ện', 'án', '▁lu', 'ục', '▁đang', 'ập', 'ích', '▁sao', '▁điều', 'òng', 'ổi', 'âm', '▁chị', '▁chính', '▁lên', 'ặt', '▁đị', 'uộc', 'ội', 'uốn', '▁mới', 'oàn', '▁nghĩ', '▁theo', 'ánh', '▁nhất', '▁tại', '▁cách', '▁quan', '▁hay', 'ặc', '▁nếu', '▁cùng', 'áo', '▁hiện', '▁nữa', 'ỏi', '▁thời', '▁nước', '▁học', '▁trước', '▁nhân', '▁muốn', 'ài', 'ốc', 'ấn', '▁mẹ', '▁cảm', 'ứng', '▁ba', 'ìn', '▁rằng', '▁quy', '▁qua', 'ống', '▁chuyện', 'ạo', 'ảo', 'ạnh', 'iệu', '▁do', 'in', '▁động', '▁ăn', 'iểu', 'êm', '▁vẫn', '▁tư', '▁ấy', '▁tự', '▁mọi', 'ượng', '▁thôi', '▁cứ', '▁thu', '▁lúc', '▁thứ', '▁lo', '▁nhận', '▁thực', '▁quá', '▁tới', '▁sống', '▁cuộc', '▁kho', 'ừng', 'ắn', '▁đâu', '▁định', '▁hàng', '▁gia', 'ởng', '▁chi', '▁đồng', '▁luôn', '▁cần', 'ọng', 'úng', 'ỗi', 'ấp', 'ậu', 'ốt', '▁cơ', 'iệt', '▁ý', 'en', 'ạt', '▁lớ', 'ấu', '▁ai', '▁tình', '▁dụ', 'áp', '▁nay', '▁lý', '▁nhìn', '▁bên', '▁tiếp', '▁tâm', '▁chưa', '▁mặt', 'ám', '▁tuy', 'ừa', '▁bản', '▁hết', '▁vị', 'ắm', '▁phần', 'ảng', '▁tin', 'ắng', '▁nhau', 'oài', 'uống', '▁tu', '▁bộ', '▁hình', 'ẳng', 'ôm', 'ửa', 'ìm', '▁nguy', '▁đối', '▁tiền', 'ồn', '▁thật', 'ách', '▁bằng', '▁sinh', 'ươi', '▁thân', '▁câu', '▁thường', '▁lần', '▁trở', '▁trường', 'ọn', '▁hành', '▁nhiên', '▁xu', '▁khó', '▁bây', '▁phát', '▁tìm', '▁yêu', '▁trung', '▁bắt', 'ầm', '▁đường', '▁lớn', '▁đúng', '▁bố', 'iệm', '▁nghe', '▁tay', '▁bao', '▁gian', '▁hã', 'ua', 'ởi', '▁năng', '▁điể', '▁má', '▁1', '▁đều', '▁dụng', 'ợp', 'ảy', '▁tất', 'àn', '▁đấy', '▁thông', '▁quốc', '▁hỏi', '▁cao', '▁lời', '▁hợp', 'ịch', '▁ngoài', '▁chí', '▁hôm', '▁toàn', '▁tốt', '▁bảo', '▁điểm', 'ặp', '▁cậu', '▁mươi', '▁nam', 'ệnh', '▁hiểu', '▁giới', '▁dân', 'ạng', '▁giá', '▁quân', '▁vô', '▁hội', '▁thức', '▁chứ', '▁chủ', '▁vừa', 'óng', '▁bất', 'úp', '▁viên', '▁bình', 'ầy', '▁kinh', '▁dự', '▁thương', '▁xem', '▁kết', 'ướng', '▁trọng', '▁đại', '▁ki', '▁tính', 'ễn', 'iển', '▁tổ', 'iệp', '▁lực', '▁đề', '▁chiến', '▁2', 'ợi', '▁trình', '▁thích', 'út', '▁xin', '▁tiếng', '▁kỳ', '▁giả', '▁lấy', '▁hãy', 'ảnh', '▁đời', '▁giúp', '▁chiế', 'ạc', 'uối', '▁thị', '▁gặp', 'ưởng', '▁sản', 'áu', '▁phòng', '▁phí', 'ẩn', '▁vi', 'ển', '▁bỏ', '▁tạo', '▁bởi', '▁tiên', 'ọc', '▁quả', '▁trăm', '▁thủ', '▁giải', '▁dư', '▁hoặc', '▁tập', '▁gọi', '▁bu', '▁xe', '▁sử', '▁ngay', '▁thêm', '▁đưa', '▁di', '▁tháng', '▁nha', '▁xuất', '▁chẳng', 'er', 'ạy', '▁liên', '▁an', '▁lượng', '▁đánh', '▁tho', '▁vụ', 'ẩm', '▁cầu', 'ẹp', '▁mỗi', '▁quyết', '▁vật', '▁phương', '▁chắc', '▁khu', 'óc', '▁nhỏ', '▁mấy', 'ấm', '▁sáng', '▁xuống', '▁đất', '▁thay', '▁tác', '▁bệnh', '▁mất', 'ạch', '▁hoàn', '▁tế', '▁nơi', '▁mắt', 'ộng', '▁lắm', 'ét', '▁dù', '▁việt', '▁lòng', '▁nghĩa', 'ứa', '▁tài', '▁tên', '▁từng', 'ar', '▁mạnh', '▁trị', '▁biệt', 'ạm', '▁mang', '▁sức', '▁chu', '▁khiến', '▁dùng', '▁tiêu', 'ít', '▁bé', 'ỉnh', '▁á', '▁đổi', '▁hệ', '▁đình', '▁gần', 'iền', '▁bác', '▁mười', 'ắp', '▁nghiệp', '▁trời', '▁chơi', '▁đo', '▁vấn', '▁cố', 'ép', '▁mua', '▁loại', '▁ảnh', '▁trả', '▁minh', '▁tưởng', '▁gh', '▁đội', '▁cảnh', '▁đẹp', '▁pháp', '▁vu', '▁văn', '▁to', '▁cuối', 'uyền', '▁chiếc', 'óa', '▁chất', '▁nhớ', '▁máy', '▁báo', '▁sĩ', '▁càng', '▁chết', '▁trí', '▁cây', '▁đủ', 'ằm', '▁khách', '▁tục', '▁nguyên', '▁co', '▁lã', '▁mày', '▁đặc', '▁chân', 'iểm', '▁cấp', '▁giống', '▁sách', '▁đừng', '▁gái', '▁so', '▁bán', '▁phía', '▁à', '▁quý', 'iếu', '▁đơn', '▁tăng', 'ặng', '▁mỹ', '▁cổ', '▁khoảng', '▁a', '▁chồng', '▁thần', '▁trẻ', '▁dễ', '▁đồ', '▁vui', '▁hóa', 'ốn', '▁vợ', '▁rõ', '▁xong', '▁sợ', '▁chọn', '▁hiệu', '▁lư', '▁sát', '▁dưới', 'ệt', 'im', '▁hoa', '▁cửa', '▁giữa', '▁điện', '▁quay', '▁triển', '▁kể', '▁mở', '▁ngồi', '▁nội', 'ậm', '▁chia', '▁lâu', '▁phẩm', '▁dẫn', '▁bước', '▁lập', '▁thống', '▁ít', '▁đạo', '▁bốn', '▁chịu', '▁duy', '▁kia', '▁huy', '00', '▁đứng', '▁địa', '▁ơi', '▁giáo', '▁chuyển', '▁chạy', '▁thanh', '▁tỉnh', '▁tức', '▁bàn', '▁biến', '▁phụ', '▁đứa', 'iếm', '▁nhanh', '▁tương', '▁tử', '▁tiến', '▁xa', '▁tuổi', '▁bài', '▁hướng', '▁khỏi', '▁chức', '▁thiết', '▁đáng', 'ềm', '▁ạ', '▁quyền', 'ãi', '▁dài', '▁o', '▁xã', '▁đặt', '▁thái', '▁tranh', 'êng', '▁hoà', '▁tượng', '▁sang', '▁tích', '▁ty', '▁cứu', '▁chỗ', '▁đông', '▁giữ', '▁tối', '▁lợi', '▁màu', 'àu', '▁hoàng', '▁khả', '▁chút', '▁giao', 'ón', '▁chứng', '▁mục', '▁ri', '▁diễn', '▁cha', '▁hồi', '▁đàn', '▁doanh', '▁3', '▁lẽ', '▁nè', '▁chung', '▁cực', '▁nữ', '▁xác', '▁kiến', '▁trái', '▁sở', 'òa', '▁mù', '▁suy', '▁khí', '▁trang', '▁liệu', '▁ngo', '▁thằng', '▁u', '▁ban', '▁dạ', '▁ké', '▁vũ', '▁vực', '▁đau', '▁đôi', '▁truyền', '▁thi', '▁nổi', '▁đấu', '▁tham', '▁nghiệm', '▁tinh', 'óm', '▁phân', '▁án', '▁vài', '▁kế', '▁tao', '▁vẻ', '▁hoạt', '▁bóng', '▁hả', '▁nằm', '▁chế', '▁mặc', '▁trai', '▁ngủ', '▁chín', '▁mức', 'ĩnh', '▁phố', '▁phục', '▁triệu', '▁coi', '▁kiếm', '▁chào', '▁nghi', '▁cháu', '▁xảy', '▁đức', '▁ngu', '▁sai', 'el', '▁thầy', '▁yếu', '▁ủ', '▁đêm', '▁gây', '▁sáu', '▁nga', '▁tiết', '▁ơn', '▁thuộc', 'ượt', '▁dịch', 'ựa', 'ếp', '▁cụ', '▁khá', '▁hộ', '▁phúc', '▁bay', '▁khổ', '▁hà', '▁linh', '▁thiên', '▁uống', '▁hồ', '▁hơi', '▁cười', '▁ứng', '▁riêng', '▁đầy', '▁vệ', '▁trò', '▁vọng', '▁kẻ', '▁đá', '▁cạnh', 'úi', '▁tổng', '▁kiểm', '▁lịch', '▁món', '▁giác', '▁thuật', '▁kỹ', '▁trận', '▁hạnh', '▁mai', '▁nghìn', '▁thử', '▁quen', '▁chuẩn', '▁nhiệm', '▁cư', '▁đạt', '▁thư', '▁mong', '▁tây', '▁hạn', '▁dành', 'âng', '▁phá', '▁phong', '▁chương', '▁nhé', '▁lỗi', '▁hưởng', 'es', '▁ma', '▁đoạn', '▁f', '▁vùng', '▁bảy', 'uyên', '▁xây', '▁sẻ', '▁hắn', '▁kiểu', '▁đọc', '▁diện', '▁viết', '▁trưởng', '▁dựng', '▁tra', '▁tám', '▁yên', '▁nhật', '▁phản', '▁sâu', '▁áo', '▁căn', '▁áp', 'èo', '▁ni', '▁bánh', '▁nghệ', '▁giảm', '▁quanh', '▁xúc', '▁ví', 'uốt', '▁mạng', '▁hu', '▁', 'n', 'h', 't', 'c', 'i', 'g', 'a', 'm', 'đ', 'à', 'u', 'o', 'l', 'y', 'v', 'ư', 'r', 'á', 'b', 'k', 'ô', 'ó', 's', 'p', 'ì', 'ế', 'ạ', 'ộ', 'ả', 'ấ', 'ờ', 'ê', 'd', 'â', 'ớ', 'ố', 'ệ', 'e', 'ề', 'ể', 'ủ', 'ậ', 'ợ', 'ơ', 'q', 'ú', 'ầ', 'ữ', 'ị', 'x', 'ọ', 'ứ', 'í', 'ồ', 'ự', 'ã', 'ở', 'ă', 'ắ', 'ò', 'ũ', 'ừ', 'ụ', 'ẽ', 'ặ', 'ù', 'ổ', 'ỏ', 'ỉ', 'ằ', 'ử', 'ý', 'é', 'ĩ', 'ẹ', 'ẫ', 'ỗ', 'ẻ', 'ẩ', 'ễ', '0', 'è', 'ẳ', '1', '2', 'ỡ', 'ỹ', 'õ', 'ỳ', '3', 'f', 'ỷ', '5', 'w', '4', '9', '6', 'z', 'ẵ', '7', '8', '-', 'ỵ', '&', '>', '<'] vocabulary.
+[NeMo I 2026-04-30 16:28:10 collections:201] Dataset loaded with 3362487 files totalling 3730.16 hours
+[NeMo I 2026-04-30 16:28:10 collections:202] 1148 files were filtered totalling 8.50 hours
+[NeMo I 2026-04-30 16:30:02 collections:201] Dataset loaded with 3363635 files totalling 3738.66 hours
+[NeMo I 2026-04-30 16:30:02 collections:202] 0 files were filtered totalling 0.00 hours
+[NeMo I 2026-04-30 16:30:02 modelPT:782] Optimizer config = AdamW (
+    Parameter Group 0
+        amsgrad: False
+        betas: [0.9, 0.98]
+        capturable: False
+        differentiable: False
+        eps: 1e-08
+        foreach: None
+        fused: None
+        lr: 0.1
+        maximize: False
+        weight_decay: 0.001
+    )
+[NeMo I 2026-04-30 16:30:02 lr_scheduler:995] Scheduler "<nemo.core.optim.lr_scheduler.NoamAnnealing object at 0x7f797be17020>" 
+    will be used during training (effective maximum steps = 16812500) - 
+    Parameters : 
+    (d_model: 1024
+    warmup_steps: 100
+    warmup_ratio: null
+    min_lr: 1.0e-06
+    max_steps: 16812500
+    )
+Initializing distributed: GLOBAL_RANK: 1, MEMBER: 2/2
+----------------------------------------------------------------------------------------------------
+distributed_backend=nccl
+All distributed processes registered. Starting with 2 processes
+----------------------------------------------------------------------------------------------------
+
+LOCAL_RANK: 1 - CUDA_VISIBLE_DEVICES: [0,1]
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0,1]
+[NeMo I 2026-04-30 16:30:05 modelPT:782] Optimizer config = AdamW (
+    Parameter Group 0
+        amsgrad: False
+        betas: [0.9, 0.98]
+        capturable: False
+        differentiable: False
+        eps: 1e-08
+        foreach: None
+        fused: None
+        lr: 0.1
+        maximize: False
+        weight_decay: 0.001
+    )
+[NeMo I 2026-04-30 16:30:05 lr_scheduler:995] Scheduler "<nemo.core.optim.lr_scheduler.NoamAnnealing object at 0x7f1baa60c530>" 
+    will be used during training (effective maximum steps = 16812500) - 
+    Parameters : 
+    (d_model: 1024
+    warmup_steps: 100
+    warmup_ratio: null
+    min_lr: 1.0e-06
+    max_steps: 16812500
+    )
+[NeMo I 2026-04-30 16:30:05 modelPT:782] Optimizer config = AdamW (
+    Parameter Group 0
+        amsgrad: False
+        betas: [0.9, 0.98]
+        capturable: False
+        differentiable: False
+        eps: 1e-08
+        foreach: None
+        fused: None
+        lr: 0.1
+        maximize: False
+        weight_decay: 0.001
+    )
+[NeMo I 2026-04-30 16:30:05 lr_scheduler:995] Scheduler "<nemo.core.optim.lr_scheduler.NoamAnnealing object at 0x7f763a180fe0>" 
+    will be used during training (effective maximum steps = 16812500) - 
+    Parameters : 
+    (d_model: 1024
+    warmup_steps: 100
+    warmup_ratio: null
+    min_lr: 1.0e-06
+    max_steps: 16812500
+    )
+
+  | Name              | Type                              | Params | Mode 
+--------------------------------------------------------------------------------
+0 | preprocessor      | AudioToMelSpectrogramPreprocessor | 0      | train
+1 | encoder           | ConformerEncoder                  | 609 M  | train
+2 | spec_augmentation | SpectrogramAugmentation           | 0      | train
+3 | wer               | WER                               | 0      | train
+4 | joint             | RNNTJoint                         | 1.7 M  | train
+5 | decoder           | RNNTDecoder                       | 7.2 M  | train
+6 | loss              | RNNTLoss                          | 0      | train
+7 | spec_augment      | SpectrogramAugmentation           | 0      | train
+--------------------------------------------------------------------------------
+618 M     Trainable params
+0         Non-trainable params
+618 M     Total params
+2,472.339 Total estimated model params size (MB)
+708       Modules in train mode
+0         Modules in eval mode
+Training: |          | 0/? [00:00<?, ?it/s]Training:   0%|          | 0/168125 [00:00<?, ?it/s]Epoch 0:   0%|          | 0/168125 [00:00<?, ?it/s] [NeMo I 2026-04-30 16:30:10 asr_model:198] CUDA graphs disabled for EncDecRNNTBPEModel::RNNTBPEDecoding::GreedyBatchedRNNTInfer
+[NeMo I 2026-04-30 16:30:11 asr_model:198] CUDA graphs disabled for EncDecRNNTBPEModel::RNNTBPEDecoding::GreedyBatchedRNNTInfer
+[NeMo W 2026-04-30 16:30:26 nemo_logging:364] /scratch/midway3/khanhnd/miniconda3/envs/nemo/lib/python3.12/site-packages/numba_cuda/numba/cuda/dispatcher.py:739: NumbaPerformanceWarning: [1mGrid size 4 will likely result in GPU under-utilization due to low occupancy.[0m
+      warn(errors.NumbaPerformanceWarning(msg))
+    
+[NeMo W 2026-04-30 16:30:27 nemo_logging:364] /scratch/midway3/khanhnd/miniconda3/envs/nemo/lib/python3.12/site-packages/numba_cuda/numba/cuda/dispatcher.py:739: NumbaPerformanceWarning: [1mGrid size 4 will likely result in GPU under-utilization due to low occupancy.[0m
+      warn(errors.NumbaPerformanceWarning(msg))
+    
+[NeMo W 2026-04-30 16:30:27 nemo_logging:364] /scratch/midway3/khanhnd/miniconda3/envs/nemo/lib/python3.12/site-packages/numba_cuda/numba/cuda/dispatcher.py:739: NumbaPerformanceWarning: [1mGrid size 4 will likely result in GPU under-utilization due to low occupancy.[0m
+      warn(errors.NumbaPerformanceWarning(msg))
+    
+[NeMo W 2026-04-30 16:30:27 nemo_logging:364] /scratch/midway3/khanhnd/miniconda3/envs/nemo/lib/python3.12/site-packages/numba_cuda/numba/cuda/dispatcher.py:739: NumbaPerformanceWarning: [1mGrid size 4 will likely result in GPU under-utilization due to low occupancy.[0m
+      warn(errors.NumbaPerformanceWarning(msg))
+    
+[NeMo W 2026-04-30 16:30:29 nemo_logging:364] /scratch/midway3/khanhnd/miniconda3/envs/nemo/lib/python3.12/site-packages/numba_cuda/numba/cuda/dispatcher.py:739: NumbaPerformanceWarning: [1mGrid size 1 will likely result in GPU under-utilization due to low occupancy.[0m
+      warn(errors.NumbaPerformanceWarning(msg))
+    
+[NeMo W 2026-04-30 16:30:29 nemo_logging:364] /scratch/midway3/khanhnd/miniconda3/envs/nemo/lib/python3.12/site-packages/numba_cuda/numba/cuda/dispatcher.py:739: NumbaPerformanceWarning: [1mGrid size 4 will likely result in GPU under-utilization due to low occupancy.[0m
+      warn(errors.NumbaPerformanceWarning(msg))
+    
+[NeMo W 2026-04-30 16:30:29 nemo_logging:364] /scratch/midway3/khanhnd/miniconda3/envs/nemo/lib/python3.12/site-packages/numba_cuda/numba/cuda/dispatcher.py:739: NumbaPerformanceWarning: [1mGrid size 1 will likely result in GPU under-utilization due to low occupancy.[0m
+      warn(errors.NumbaPerformanceWarning(msg))
+    
+[NeMo W 2026-04-30 16:30:29 nemo_logging:364] /scratch/midway3/khanhnd/miniconda3/envs/nemo/lib/python3.12/site-packages/numba_cuda/numba/cuda/dispatcher.py:739: NumbaPerformanceWarning: [1mGrid size 2 will likely result in GPU under-utilization due to low occupancy.[0m
+      warn(errors.NumbaPerformanceWarning(msg))
+    
+[NeMo W 2026-04-30 16:30:29 nemo_logging:364] /scratch/midway3/khanhnd/miniconda3/envs/nemo/lib/python3.12/site-packages/numba_cuda/numba/cuda/dispatcher.py:739: NumbaPerformanceWarning: [1mGrid size 1 will likely result in GPU under-utilization due to low occupancy.[0m
+      warn(errors.NumbaPerformanceWarning(msg))
+    
+[NeMo W 2026-04-30 16:30:29 nemo_logging:364] /scratch/midway3/khanhnd/miniconda3/envs/nemo/lib/python3.12/site-packages/numba_cuda/numba/cuda/dispatcher.py:739: NumbaPerformanceWarning: [1mGrid size 4 will likely result in GPU under-utilization due to low occupancy.[0m
+      warn(errors.NumbaPerformanceWarning(msg))
+    
+[NeMo W 2026-04-30 16:30:29 nemo_logging:364] /scratch/midway3/khanhnd/miniconda3/envs/nemo/lib/python3.12/site-packages/numba_cuda/numba/cuda/dispatcher.py:739: NumbaPerformanceWarning: [1mGrid size 1 will likely result in GPU under-utilization due to low occupancy.[0m
+      warn(errors.NumbaPerformanceWarning(msg))
+    
+[NeMo W 2026-04-30 16:30:29 nemo_logging:364] /scratch/midway3/khanhnd/miniconda3/envs/nemo/lib/python3.12/site-packages/numba_cuda/numba/cuda/dispatcher.py:739: NumbaPerformanceWarning: [1mGrid size 2 will likely result in GPU under-utilization due to low occupancy.[0m
+      warn(errors.NumbaPerformanceWarning(msg))
+    
+Epoch 0:   0%|          | 1/168125 [00:19<933:44:01,  0.05it/s]Epoch 0:   0%|          | 1/168125 [00:19<933:45:16,  0.05it/s, v_num=test, train_step_timing in s=8.390]Epoch 0:   0%|          | 2/168125 [00:20<486:19:08,  0.10it/s, v_num=test, train_step_timing in s=8.390]Epoch 0:   0%|          | 2/168125 [00:20<486:19:31,  0.10it/s, v_num=test, train_step_timing in s=0.821]Epoch 0:   0%|          | 3/168125 [00:22<343:13:34,  0.14it/s, v_num=test, train_step_timing in s=0.821]Epoch 0:   0%|          | 3/168125 [00:22<343:13:48,  0.14it/s, v_num=test, train_step_timing in s=0.811]Epoch 0:   0%|          | 4/168125 [00:23<271:35:02,  0.17it/s, v_num=test, train_step_timing in s=0.811]Epoch 0:   0%|          | 4/168125 [00:23<271:35:12,  0.17it/s, v_num=test, train_step_timing in s=0.983]Epoch 0:   0%|          | 5/168125 [00:24<227:29:47,  0.21it/s, v_num=test, train_step_timing in s=0.983]Epoch 0:   0%|          | 5/168125 [00:24<227:29:55,  0.21it/s, v_num=test, train_step_timing in s=0.856]Epoch 0:   0%|          | 6/168125 [00:25<197:33:58,  0.24it/s, v_num=test, train_step_timing in s=0.856]Epoch 0:   0%|          | 6/168125 [00:25<197:34:05,  0.24it/s, v_num=test, train_step_timing in s=0.781]Epoch 0:   0%|          | 7/168125 [00:26<178:24:21,  0.26it/s, v_num=test, train_step_timing in s=0.781]Epoch 0:   0%|          | 7/168125 [00:27<182:40:50,  0.26it/s, v_num=test, train_step_timing in s=1.060]Epoch 0:   0%|          | 8/168125 [00:28<164:03:50,  0.28it/s, v_num=test, train_step_timing in s=1.060]Epoch 0:   0%|          | 8/168125 [00:28<164:03:55,  0.28it/s, v_num=test, train_step_timing in s=0.720]Epoch 0:   0%|          | 9/168125 [00:29<152:20:49,  0.31it/s, v_num=test, train_step_timing in s=0.720]Epoch 0:   0%|          | 9/168125 [00:29<152:20:54,  0.31it/s, v_num=test, train_step_timing in s=0.754][NeMo I 2026-04-30 16:30:41 wer:342] 
+    
+[NeMo I 2026-04-30 16:30:41 wer:343] WER reference:thì ra là mày giết má
+[NeMo I 2026-04-30 16:30:41 wer:344] WER predicted:quáp ciểâneộq
+[NeMo I 2026-04-30 16:30:41 wer:342] 
+    
+[NeMo I 2026-04-30 16:30:41 wer:343] WER reference:phải của họ trên thực tế nếu so sánh với người dân bắc âu làm việc chăm chỉ thì người dân nam âu thua
+[NeMo I 2026-04-30 16:30:41 wer:344] WER predicted:đi làiệ tiếngq
+[NeMo I 2026-04-30 16:30:41 wer:342] 
+    
+[NeMo I 2026-04-30 16:30:41 wer:343] WER reference:gây nên cảm giác đất đang vỡ vụn nhỏ
+[NeMo I 2026-04-30 16:30:41 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:30:41 wer:342] 
+    
+[NeMo I 2026-04-30 16:30:41 wer:343] WER reference:nhưng không biết phải đối mặt với ông ấy như thế nào
+[NeMo I 2026-04-30 16:30:41 wer:344] WER predicted:đẹpáng qu đangịế pạy củ biết và đ thần độngò
+[NeMo I 2026-04-30 16:30:41 wer:342] 
+    
+[NeMo I 2026-04-30 16:30:41 wer:343] WER reference:một cơ hội
+[NeMo I 2026-04-30 16:30:41 wer:344] WER predicted:ầuêu giáoạấq
+[NeMo I 2026-04-30 16:30:41 wer:342] 
+    
+[NeMo I 2026-04-30 16:30:41 wer:343] WER reference:chiếu qua ô cửa sổ khiến tôi chói mắt
+[NeMo I 2026-04-30 16:30:41 wer:344] WER predicted:nướcố đóến hayềq
+Epoch 0:   0%|          | 10/168125 [00:31<145:33:42,  0.32it/s, v_num=test, train_step_timing in s=0.754]Epoch 0:   0%|          | 10/168125 [00:31<145:33:46,  0.32it/s, v_num=test, train_step_timing in s=1.310]Epoch 0:   0%|          | 11/168125 [00:32<138:58:26,  0.34it/s, v_num=test, train_step_timing in s=1.310]Epoch 0:   0%|          | 11/168125 [00:32<138:58:30,  0.34it/s, v_num=test, train_step_timing in s=1.080]Epoch 0:   0%|          | 12/168125 [00:33<132:01:38,  0.35it/s, v_num=test, train_step_timing in s=1.080]Epoch 0:   0%|          | 12/168125 [00:33<132:01:41,  0.35it/s, v_num=test, train_step_timing in s=0.924]Epoch 0:   0%|          | 13/168125 [00:35<125:45:18,  0.37it/s, v_num=test, train_step_timing in s=0.924]Epoch 0:   0%|          | 13/168125 [00:35<125:45:21,  0.37it/s, v_num=test, train_step_timing in s=0.664]Epoch 0:   0%|          | 14/168125 [00:36<121:23:52,  0.38it/s, v_num=test, train_step_timing in s=0.664]Epoch 0:   0%|          | 14/168125 [00:36<121:23:54,  0.38it/s, v_num=test, train_step_timing in s=0.712]Epoch 0:   0%|          | 15/168125 [00:37<117:02:13,  0.40it/s, v_num=test, train_step_timing in s=0.712]Epoch 0:   0%|          | 15/168125 [00:37<117:02:15,  0.40it/s, v_num=test, train_step_timing in s=0.880]Epoch 0:   0%|          | 16/168125 [00:39<114:00:16,  0.41it/s, v_num=test, train_step_timing in s=0.880]Epoch 0:   0%|          | 16/168125 [00:39<114:00:19,  0.41it/s, v_num=test, train_step_timing in s=1.240]Epoch 0:   0%|          | 17/168125 [00:40<110:45:30,  0.42it/s, v_num=test, train_step_timing in s=1.240]Epoch 0:   0%|          | 17/168125 [00:40<110:45:32,  0.42it/s, v_num=test, train_step_timing in s=0.954]Epoch 0:   0%|          | 18/168125 [00:41<106:58:51,  0.44it/s, v_num=test, train_step_timing in s=0.954]Epoch 0:   0%|          | 18/168125 [00:41<106:58:53,  0.44it/s, v_num=test, train_step_timing in s=0.672]Epoch 0:   0%|          | 19/168125 [00:42<104:54:56,  0.45it/s, v_num=test, train_step_timing in s=0.672]Epoch 0:   0%|          | 19/168125 [00:42<104:54:58,  0.45it/s, v_num=test, train_step_timing in s=0.801][NeMo I 2026-04-30 16:30:54 wer:342] 
+    
+[NeMo I 2026-04-30 16:30:54 wer:343] WER reference:đâu cho ổn thì rốt cuộc thật là bất ổn
+[NeMo I 2026-04-30 16:30:54 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:30:54 wer:342] 
+    
+[NeMo I 2026-04-30 16:30:54 wer:343] WER reference:đều bị mãnh liệt bác bỏ như là hiện hữu đích thực
+[NeMo I 2026-04-30 16:30:54 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:30:54 wer:342] 
+    
+[NeMo I 2026-04-30 16:30:54 wer:343] WER reference:mình bị đố kỵ hay bị bỏ rơi khi tự so sánh một cách đáng thương những thành tựu của mình với những thành tựu của người
+[NeMo I 2026-04-30 16:30:54 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:30:54 wer:342] 
+    
+[NeMo I 2026-04-30 16:30:54 wer:343] WER reference:khu viên chùa hẹp nhưng lại rất dài
+[NeMo I 2026-04-30 16:30:54 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:30:54 wer:342] 
+    
+[NeMo I 2026-04-30 16:30:54 wer:343] WER reference:vâng em hiểu phân tâm học của freud có ý nghĩa cực kỳ quan trọng
+[NeMo I 2026-04-30 16:30:54 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:30:54 wer:342] 
+    
+[NeMo I 2026-04-30 16:30:54 wer:343] WER reference:kết quả này khiến kahneman cùng các thẩm định viên càng tự tin rằng họ có thể phân tích năng lực lãnh đạo của các ứng viên và biết được từng người sẽ thể hiện ra sao trong quá trình đào tạo lẫn trong chiến đấu
+[NeMo I 2026-04-30 16:30:54 wer:344] WER predicted:
+Epoch 0:   0%|          | 20/168125 [00:44<103:15:33,  0.45it/s, v_num=test, train_step_timing in s=0.801]Epoch 0:   0%|          | 20/168125 [00:44<103:15:35,  0.45it/s, v_num=test, train_step_timing in s=1.310]Epoch 0:   0%|          | 21/168125 [00:45<100:51:56,  0.46it/s, v_num=test, train_step_timing in s=1.310]Epoch 0:   0%|          | 21/168125 [00:45<100:51:58,  0.46it/s, v_num=test, train_step_timing in s=0.864]Epoch 0:   0%|          | 22/168125 [00:46<99:12:18,  0.47it/s, v_num=test, train_step_timing in s=0.864] Epoch 0:   0%|          | 22/168125 [00:46<99:12:27,  0.47it/s, v_num=test, train_step_timing in s=0.814]Epoch 0:   0%|          | 23/168125 [00:47<97:08:25,  0.48it/s, v_num=test, train_step_timing in s=0.814]Epoch 0:   0%|          | 23/168125 [00:47<97:08:27,  0.48it/s, v_num=test, train_step_timing in s=0.702]Epoch 0:   0%|          | 24/168125 [00:49<95:23:40,  0.49it/s, v_num=test, train_step_timing in s=0.702]Epoch 0:   0%|          | 24/168125 [00:49<95:23:42,  0.49it/s, v_num=test, train_step_timing in s=0.866]Epoch 0:   0%|          | 25/168125 [00:50<93:47:55,  0.50it/s, v_num=test, train_step_timing in s=0.866]Epoch 0:   0%|          | 25/168125 [00:50<93:47:57,  0.50it/s, v_num=test, train_step_timing in s=0.973]Epoch 0:   0%|          | 26/168125 [00:51<91:48:18,  0.51it/s, v_num=test, train_step_timing in s=0.973]Epoch 0:   0%|          | 26/168125 [00:51<91:48:19,  0.51it/s, v_num=test, train_step_timing in s=0.642]Epoch 0:   0%|          | 27/168125 [00:52<90:41:10,  0.51it/s, v_num=test, train_step_timing in s=0.642]Epoch 0:   0%|          | 27/168125 [00:52<90:41:11,  0.51it/s, v_num=test, train_step_timing in s=0.961]Epoch 0:   0%|          | 28/168125 [00:53<89:57:30,  0.52it/s, v_num=test, train_step_timing in s=0.961]Epoch 0:   0%|          | 28/168125 [00:53<89:57:32,  0.52it/s, v_num=test, train_step_timing in s=0.844]Epoch 0:   0%|          | 29/168125 [00:54<88:28:34,  0.53it/s, v_num=test, train_step_timing in s=0.844]Epoch 0:   0%|          | 29/168125 [00:54<88:28:35,  0.53it/s, v_num=test, train_step_timing in s=0.661][NeMo I 2026-04-30 16:31:06 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:06 wer:343] WER reference:chúng cháu đã thông báo với đội trị an
+[NeMo I 2026-04-30 16:31:06 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:31:06 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:06 wer:343] WER reference:tạm bỏ qua vấn đề của alex chino vì chúng ta vẫn còn biết quá ít về vị quan chấp hành bí ẩn này
+[NeMo I 2026-04-30 16:31:06 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:31:06 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:06 wer:343] WER reference:vững ấy đi hãy bán tháo các khoản đầu tư như chỉ số ngược hoặc hợp đồng quyền chọn hãy ngay
+[NeMo I 2026-04-30 16:31:06 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:31:06 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:06 wer:343] WER reference:thì nhà bé hằng ở gần đây nè cho nó xuống rồi đi tiếp
+[NeMo I 2026-04-30 16:31:06 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:31:06 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:06 wer:343] WER reference:trong cái tầm giá là 18-19 triệu á thì mình thấy là đã được trang bị cái tầng số quét là 144 hẹt rồi
+[NeMo I 2026-04-30 16:31:06 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:31:06 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:06 wer:343] WER reference:em hiện tại là giữ mãi cái mối quan hệ đó không muốn bước tiếp với bất kỳ ai nữa ngay cả điện thoại của em cũng vậy hình nền iphone dễ ăn
+[NeMo I 2026-04-30 16:31:06 wer:344] WER predicted:
+Epoch 0:   0%|          | 30/168125 [00:56<88:07:23,  0.53it/s, v_num=test, train_step_timing in s=0.661]Epoch 0:   0%|          | 30/168125 [00:56<88:07:24,  0.53it/s, v_num=test, train_step_timing in s=1.110]Epoch 0:   0%|          | 31/168125 [00:57<86:52:48,  0.54it/s, v_num=test, train_step_timing in s=1.110]Epoch 0:   0%|          | 31/168125 [00:57<86:52:49,  0.54it/s, v_num=test, train_step_timing in s=0.813]Epoch 0:   0%|          | 32/168125 [00:58<85:40:33,  0.54it/s, v_num=test, train_step_timing in s=0.813]Epoch 0:   0%|          | 32/168125 [00:58<85:40:34,  0.54it/s, v_num=test, train_step_timing in s=0.811]Epoch 0:   0%|          | 33/168125 [01:00<85:01:38,  0.55it/s, v_num=test, train_step_timing in s=0.811]Epoch 0:   0%|          | 33/168125 [01:00<85:01:40,  0.55it/s, v_num=test, train_step_timing in s=0.864]Epoch 0:   0%|          | 34/168125 [01:01<83:59:51,  0.56it/s, v_num=test, train_step_timing in s=0.864]Epoch 0:   0%|          | 34/168125 [01:01<83:59:52,  0.56it/s, v_num=test, train_step_timing in s=0.843]Epoch 0:   0%|          | 35/168125 [01:02<83:02:38,  0.56it/s, v_num=test, train_step_timing in s=0.843]Epoch 0:   0%|          | 35/168125 [01:02<83:02:39,  0.56it/s, v_num=test, train_step_timing in s=0.824]Epoch 0:   0%|          | 36/168125 [01:03<82:58:12,  0.56it/s, v_num=test, train_step_timing in s=0.824]Epoch 0:   0%|          | 36/168125 [01:03<82:58:13,  0.56it/s, v_num=test, train_step_timing in s=0.921]Epoch 0:   0%|          | 37/168125 [01:05<82:27:18,  0.57it/s, v_num=test, train_step_timing in s=0.921]Epoch 0:   0%|          | 37/168125 [01:05<82:27:19,  0.57it/s, v_num=test, train_step_timing in s=0.908]Epoch 0:   0%|          | 38/168125 [01:06<81:30:00,  0.57it/s, v_num=test, train_step_timing in s=0.908]Epoch 0:   0%|          | 38/168125 [01:06<81:30:01,  0.57it/s, v_num=test, train_step_timing in s=0.762]Epoch 0:   0%|          | 39/168125 [01:07<81:11:49,  0.58it/s, v_num=test, train_step_timing in s=0.762]Epoch 0:   0%|          | 39/168125 [01:07<81:11:50,  0.58it/s, v_num=test, train_step_timing in s=0.898][NeMo I 2026-04-30 16:31:19 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:19 wer:343] WER reference:trong cái giới thời huấn luyện viên kim phan xích chúng ta thấy là rất ít thời gian thôi nhưng các cầu thủ đã có sự động lực
+[NeMo I 2026-04-30 16:31:19 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:31:19 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:19 wer:343] WER reference:từ bao giờ vượt qua tuổi ẩm ương mong lung vô định là việc của mình trẻ con
+[NeMo I 2026-04-30 16:31:19 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:31:19 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:19 wer:343] WER reference:bởi càng bị quăng quật rễ cây càng ăn sâu bám chắc
+[NeMo I 2026-04-30 16:31:19 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:31:19 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:19 wer:343] WER reference:tôi toàn gọi bà là mẹ cho tình cảm lúc
+[NeMo I 2026-04-30 16:31:19 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:31:19 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:19 wer:343] WER reference:nếu không có chúng sẽ không thể thực hiện được các cuộc tấn công
+[NeMo I 2026-04-30 16:31:19 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:31:19 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:19 wer:343] WER reference:mà khoai nó đã mềm rồi thì mình sẽ cho đường vào nha các bạn làm sao biết để khoai nó mềm thì mình sẽ lấy sẽ lấy cái nĩa hoặc là cây tăm để mình xăm vào miếng khoai nha mấy bạn
+[NeMo I 2026-04-30 16:31:19 wer:344] WER predicted:
+Epoch 0:   0%|          | 40/168125 [01:09<80:43:00,  0.58it/s, v_num=test, train_step_timing in s=0.898]Epoch 0:   0%|          | 40/168125 [01:09<80:43:01,  0.58it/s, v_num=test, train_step_timing in s=1.100]Epoch 0:   0%|          | 41/168125 [01:10<80:00:24,  0.58it/s, v_num=test, train_step_timing in s=1.100]Epoch 0:   0%|          | 41/168125 [01:10<80:00:25,  0.58it/s, v_num=test, train_step_timing in s=0.857]Epoch 0:   0%|          | 42/168125 [01:11<79:18:17,  0.59it/s, v_num=test, train_step_timing in s=0.857]Epoch 0:   0%|          | 42/168125 [01:11<79:18:18,  0.59it/s, v_num=test, train_step_timing in s=0.795]Epoch 0:   0%|          | 43/168125 [01:12<78:48:32,  0.59it/s, v_num=test, train_step_timing in s=0.795]Epoch 0:   0%|          | 43/168125 [01:12<78:48:33,  0.59it/s, v_num=test, train_step_timing in s=0.741]Epoch 0:   0%|          | 44/168125 [01:13<78:08:08,  0.60it/s, v_num=test, train_step_timing in s=0.741]Epoch 0:   0%|          | 44/168125 [01:13<78:08:09,  0.60it/s, v_num=test, train_step_timing in s=0.849]Epoch 0:   0%|          | 45/168125 [01:15<77:50:07,  0.60it/s, v_num=test, train_step_timing in s=0.849]Epoch 0:   0%|          | 45/168125 [01:15<77:51:59,  0.60it/s, v_num=test, train_step_timing in s=1.040]Epoch 0:   0%|          | 46/168125 [01:15<77:06:41,  0.61it/s, v_num=test, train_step_timing in s=1.040]Epoch 0:   0%|          | 46/168125 [01:15<77:06:42,  0.61it/s, v_num=test, train_step_timing in s=0.695]Epoch 0:   0%|          | 47/168125 [01:17<76:32:26,  0.61it/s, v_num=test, train_step_timing in s=0.695]Epoch 0:   0%|          | 47/168125 [01:17<76:32:27,  0.61it/s, v_num=test, train_step_timing in s=0.763]Epoch 0:   0%|          | 48/168125 [01:18<76:11:54,  0.61it/s, v_num=test, train_step_timing in s=0.763]Epoch 0:   0%|          | 48/168125 [01:18<76:11:54,  0.61it/s, v_num=test, train_step_timing in s=0.850]Epoch 0:   0%|          | 49/168125 [01:19<75:45:43,  0.62it/s, v_num=test, train_step_timing in s=0.850]Epoch 0:   0%|          | 49/168125 [01:19<75:45:43,  0.62it/s, v_num=test, train_step_timing in s=0.924][NeMo I 2026-04-30 16:31:31 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:31 wer:343] WER reference:phú quý đa nhơn hợi tý sửu dần
+[NeMo I 2026-04-30 16:31:31 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:31:31 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:31 wer:343] WER reference:vừa mới nghe hôm qua luôn đây em nói thiệt lòng nè
+[NeMo I 2026-04-30 16:31:31 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:31:31 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:31 wer:343] WER reference:chúng ta nên luôn nỗ lực để phát triển bản thân
+[NeMo I 2026-04-30 16:31:31 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:31:31 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:31 wer:343] WER reference:về những gì đang diễn ra và sẽ xảy ra
+[NeMo I 2026-04-30 16:31:31 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:31:31 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:31 wer:343] WER reference:còn biết đào đâu ra tiền
+[NeMo I 2026-04-30 16:31:31 wer:344] WER predicted:
+[NeMo I 2026-04-30 16:31:31 wer:342] 
+    
+[NeMo I 2026-04-30 16:31:31 wer:343] WER reference:của lịch sử nhưng mà trong thôn vẫn còn
+[NeMo I 2026-04-30 16:31:31 wer:344] WER predicted:
+Epoch 0:   0%|          | 50/168125 [01:20<75:30:23,  0.62it/s, v_num=test, train_step_timing in s=0.924]Epoch 0:   0%|          | 50/168125 [01:20<75:30:23,  0.62it/s, v_num=test, train_step_timing in s=1.100]Epoch 0:   0%|          | 51/168125 [01:22<75:17:43,  0.62it/s, v_num=test, train_step_timing in s=1.100]Epoch 0:   0%|          | 51/168125 [01:22<75:17:44,  0.62it/s, v_num=test, train_step_timing in s=1.140]Epoch 0:   0%|          | 52/168125 [01:23<74:50:22,  0.62it/s, v_num=test, train_step_timing in s=1.140]Epoch 0:   0%|          | 52/168125 [01:23<74:50:23,  0.62it/s, v_num=test, train_step_timing in s=0.822]Epoch 0:   0%|          | 53/168125 [01:24<74:22:29,  0.63it/s, v_num=test, train_step_timing in s=0.822]Epoch 0:   0%|          | 53/168125 [01:24<74:22:30,  0.63it/s, v_num=test, train_step_timing in s=0.857]

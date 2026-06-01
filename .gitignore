@@ -1,0 +1,7 @@
+checkpoints
+model_contents
+temp
+*nemo
+*.txt
+slurm
+download
